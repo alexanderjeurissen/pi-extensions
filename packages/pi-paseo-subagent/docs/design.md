@@ -14,7 +14,19 @@ Pi session (inside a Paseo agent)
 
 `mcp-client.ts` is the whole transport: endpoint and credential resolution, one `callTool`, and error mapping. `index.ts` holds the tool surface, value parsing, ownership checks, and the `/subagent` command.
 
-## Endpoint facts
+### Paseo 0.22 and later
+
+Paseo 0.22 moved the endpoint to `/_internal/mcp/agents` and accepts only a per-agent token there. A Pi session does not get that token, because Paseo registers its tools in the session itself. Each `subagent_*` tool therefore runs its Paseo calls through `ctx.executeTool` (`withSessionTools` in `mcp-client.ts`), and the HTTP path below stays for older daemons. The daemon binds those calls to the agent, so no credential is read or sent.
+
+Three schema changes came with it:
+
+- `list_agents` rows carry `agentId`, not `id`.
+- `create_agent` takes `subscribe`, not `notifyOnFinish`.
+- `send_agent_prompt` refuses `background` and `notifyOnFinish`.
+
+`currentArgs` follows the schema of the registered tool. Pi gives commands no `executeTool`, so `/subagent` still uses HTTP and fails on these versions.
+
+## Endpoint facts (HTTP, before Paseo 0.22)
 
 Verified against the running daemon unless marked otherwise.
 
